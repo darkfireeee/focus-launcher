@@ -57,6 +57,30 @@ fun AgendaScreen(
     onNavigateBack: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    AgendaContent(
+        state = state,
+        onNavigateBack = onNavigateBack,
+        onAnnounceBriefing = viewModel::announceMorningBriefing,
+        onTriggerTestAlarm = viewModel::triggerTestHardAlarmIn5Seconds,
+        onMarkCompleted = viewModel::markBlockCompleted,
+        onDeleteBlock = viewModel::deleteBlock,
+        onCreateBlock = { goal, task, h, m, dur, tz, alarm ->
+            viewModel.createPlannedBlockWithAlarm(goal, task, h, m, dur, tz, alarm)
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AgendaContent(
+    state: AgendaUiState,
+    onNavigateBack: () -> Unit = {},
+    onAnnounceBriefing: () -> Unit = {},
+    onTriggerTestAlarm: () -> Unit = {},
+    onMarkCompleted: (TimeBlockEntity) -> Unit = {},
+    onDeleteBlock: (TimeBlockEntity) -> Unit = {},
+    onCreateBlock: (String, String, Int, Int, Int, TimezonePolicy, Boolean) -> Unit = { _, _, _, _, _, _, _ -> }
+) {
     var showCreateDialog by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -108,7 +132,7 @@ fun AgendaScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Button(
-                                onClick = viewModel::announceMorningBriefing,
+                                onClick = onAnnounceBriefing,
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(Icons.Default.RecordVoiceOver, contentDescription = null)
@@ -116,7 +140,7 @@ fun AgendaScreen(
                                 Text("Briefing vocal")
                             }
                             OutlinedButton(
-                                onClick = viewModel::triggerTestHardAlarmIn5Seconds,
+                                onClick = onTriggerTestAlarm,
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(Icons.Default.Alarm, contentDescription = null)
@@ -183,8 +207,8 @@ fun AgendaScreen(
                 items(state.todayBlocks, key = { it.id }) { block ->
                     TimeBlockCard(
                         block = block,
-                        onComplete = { viewModel.markBlockCompleted(block) },
-                        onDelete = { viewModel.deleteBlock(block) }
+                        onComplete = { onMarkCompleted(block) },
+                        onDelete = { onDeleteBlock(block) }
                     )
                 }
             }
@@ -195,15 +219,7 @@ fun AgendaScreen(
         CreateBlockDialog(
             onDismiss = { showCreateDialog = false },
             onCreate = { goal, task, hour, minute, duration, tzPolicy, hardAlarm ->
-                viewModel.createPlannedBlockWithAlarm(
-                    goalTitle = goal,
-                    taskTitle = task,
-                    startHour = hour,
-                    startMinute = minute,
-                    durationMinutes = duration,
-                    timezonePolicy = tzPolicy,
-                    enableHardAlarm = hardAlarm
-                )
+                onCreateBlock(goal, task, hour, minute, duration, tzPolicy, hardAlarm)
                 showCreateDialog = false
             }
         )

@@ -55,94 +55,32 @@ class HardAlarmActivity : ComponentActivity() {
             FocusLauncherTheme(presetId = UiPresetId.PAPER_EINK, darkTheme = true) {
                 var snoozesUsed by remember { mutableIntStateOf(0) }
                 val maxSnoozes = 2
-
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(28.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Spacer(Modifier.height(24.dp))
-                            Text(
-                                text = "ALARME D'OBJECTIF · FOCUS LAUNCHER",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.secondary
-                            )
-                            Spacer(Modifier.height(20.dp))
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.displaySmall,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(Modifier.height(10.dp))
-                            Text(
-                                text = "Objectif lié : $goalTitle",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.secondary,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Button(
-                                onClick = {
-                                    stopRingingService()
-                                    dismissKeyguardAndLaunch(launchPkg)
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(58.dp)
-                            ) {
-                                Text(
-                                    text = "Démarrer la tâche maintenant",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-
-                            if (snoozesUsed < maxSnoozes) {
-                                OutlinedButton(
-                                    onClick = {
-                                        snoozesUsed++
-                                        stopRingingService()
-                                        AlarmScheduler(this@HardAlarmActivity).scheduleTaskAlarm(
-                                            blockId = "$blockId-snooze-$snoozesUsed",
-                                            title = "$title (Rappel $snoozesUsed/$maxSnoozes)",
-                                            goalTitle = goalTitle,
-                                            triggerAtEpochMs = System.currentTimeMillis() + 5 * 60_000L,
-                                            blockEndEpochMs = endEpochMs,
-                                            launchPkgName = launchPkg
-                                        )
-                                        finish()
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text("Répéter dans 5 min (${maxSnoozes - snoozesUsed} restants)")
-                                }
-                            }
-
-                            TextButton(
-                                onClick = {
-                                    stopRingingService()
-                                    finish()
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Reporter et journaliser (sans blocage)")
-                            }
-                        }
+                HardAlarmContent(
+                    title = title,
+                    goalTitle = goalTitle,
+                    snoozesRemaining = maxSnoozes - snoozesUsed,
+                    onStartTaskNow = {
+                        stopRingingService()
+                        dismissKeyguardAndLaunch(launchPkg)
+                    },
+                    onSnooze = {
+                        snoozesUsed++
+                        stopRingingService()
+                        AlarmScheduler(this@HardAlarmActivity).scheduleTaskAlarm(
+                            blockId = "$blockId-snooze-$snoozesUsed",
+                            title = "$title (Rappel $snoozesUsed/$maxSnoozes)",
+                            goalTitle = goalTitle,
+                            triggerAtEpochMs = System.currentTimeMillis() + 5 * 60_000L,
+                            blockEndEpochMs = endEpochMs,
+                            launchPkgName = launchPkg
+                        )
+                        finish()
+                    },
+                    onDeferLogged = {
+                        stopRingingService()
+                        finish()
                     }
-                }
+                )
             }
         }
     }
@@ -183,6 +121,86 @@ class HardAlarmActivity : ComponentActivity() {
             })
         } else {
             launchAction()
+        }
+    }
+}
+
+@androidx.compose.runtime.Composable
+fun HardAlarmContent(
+    title: String,
+    goalTitle: String,
+    snoozesRemaining: Int = 2,
+    onStartTaskNow: () -> Unit = {},
+    onSnooze: () -> Unit = {},
+    onDeferLogged: () -> Unit = {}
+) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(Modifier.height(24.dp))
+                Text(
+                    text = "ALARME D'OBJECTIF · FOCUS LAUNCHER",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "Objectif lié : $goalTitle",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.secondary,
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Button(
+                    onClick = onStartTaskNow,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(58.dp)
+                ) {
+                    Text(
+                        text = "Démarrer la tâche maintenant",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                if (snoozesRemaining > 0) {
+                    OutlinedButton(
+                        onClick = onSnooze,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Répéter dans 5 min ($snoozesRemaining restants)")
+                    }
+                }
+
+                TextButton(
+                    onClick = onDeferLogged,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Reporter et journaliser (sans blocage)")
+                }
+            }
         }
     }
 }

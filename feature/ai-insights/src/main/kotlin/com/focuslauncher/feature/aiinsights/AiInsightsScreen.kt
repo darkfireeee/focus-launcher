@@ -55,7 +55,26 @@ fun AiInsightsScreen(
     onNavigateBack: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    AiInsightsContent(
+        state = state,
+        onNavigateBack = onNavigateBack,
+        onSaveConfiguration = viewModel::saveConfiguration,
+        onClearApiKey = viewModel::clearStoredApiKey,
+        onRunProgressAnalysis = viewModel::runProgressAnalysis,
+        onRunQuickProofVerification = viewModel::runQuickProofVerification
+    )
+}
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AiInsightsContent(
+    state: AiInsightsUiState,
+    onNavigateBack: () -> Unit = {},
+    onSaveConfiguration: (AiBackendMode, String, String, String, String, Boolean, Boolean, Boolean, Boolean) -> Unit = { _, _, _, _, _, _, _, _, _ -> },
+    onClearApiKey: () -> Unit = {},
+    onRunProgressAnalysis: () -> Unit = {},
+    onRunQuickProofVerification: (String, String) -> Unit = { _, _ -> }
+) {
     var selectedMode by remember { mutableStateOf(state.config.mode) }
     var endpointUrl by remember { mutableStateOf(state.config.endpointUrl) }
     var modelName by remember { mutableStateOf(state.config.modelName) }
@@ -206,7 +225,7 @@ fun AiInsightsScreen(
                                 modifier = Modifier.fillMaxWidth()
                             )
                             if (state.hasStoredApiKey) {
-                                OutlinedButton(onClick = viewModel::clearStoredApiKey) {
+                                OutlinedButton(onClick = onClearApiKey) {
                                     Icon(Icons.Default.Delete, contentDescription = null)
                                     Spacer(Modifier.padding(4.dp))
                                     Text("Supprimer la clé enregistrée")
@@ -250,16 +269,16 @@ fun AiInsightsScreen(
 
                         Button(
                             onClick = {
-                                viewModel.saveConfiguration(
-                                    mode = selectedMode,
-                                    endpointUrl = endpointUrl,
-                                    modelName = modelName,
-                                    companionPackageName = companionPkg,
-                                    newApiKeyInput = apiKeyInput,
-                                    redactSensitiveData = redactSensitive,
-                                    includeProofOcrText = includeProofOcr,
-                                    includeNotesSummary = includeNotes,
-                                    consentGranted = consentGranted
+                                onSaveConfiguration(
+                                    selectedMode,
+                                    endpointUrl,
+                                    modelName,
+                                    companionPkg,
+                                    apiKeyInput,
+                                    redactSensitive,
+                                    includeProofOcr,
+                                    includeNotes,
+                                    consentGranted
                                 )
                                 apiKeyInput = ""
                             },
@@ -284,7 +303,7 @@ fun AiInsightsScreen(
                         )
 
                         Button(
-                            onClick = viewModel::runProgressAnalysis,
+                            onClick = onRunProgressAnalysis,
                             enabled = !state.isRunningAnalysis,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -313,7 +332,7 @@ fun AiInsightsScreen(
                         )
                         OutlinedButton(
                             onClick = {
-                                viewModel.runQuickProofVerification(quickProofTask, quickProofText)
+                                onRunQuickProofVerification(quickProofTask, quickProofText)
                             },
                             enabled = !state.isRunningAnalysis && quickProofTask.isNotBlank() && quickProofText.isNotBlank(),
                             modifier = Modifier.fillMaxWidth()

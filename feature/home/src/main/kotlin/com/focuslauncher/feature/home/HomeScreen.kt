@@ -90,10 +90,6 @@ fun HomeScreen(
     nav: HomeNavCallbacks
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val tokens = LocalFocusUiTokens.current
-    val snackbarHostState = remember { SnackbarHostState() }
-    var showAddGoalDialog by remember { mutableStateOf(false) }
-
     var currentTimeLabel by remember { mutableStateOf(formatClockNow()) }
     var currentDateLabel by remember { mutableStateOf(formatDateNow()) }
 
@@ -105,10 +101,41 @@ fun HomeScreen(
         }
     }
 
+    HomeContent(
+        state = state,
+        clockLabel = currentTimeLabel,
+        dateLabel = currentDateLabel,
+        nav = nav,
+        onToggleDeepFocus = viewModel::toggleDeepFocus,
+        onSetDrawerOpen = viewModel::setDrawerOpen,
+        onDrawerSearchChange = viewModel::onDrawerSearchChange,
+        onLaunchApp = { viewModel.launchApp(it.identity) },
+        onDismissFeedback = viewModel::dismissFeedback,
+        onCreateQuickGoal = viewModel::createQuickGoal
+    )
+}
+
+@Composable
+fun HomeContent(
+    state: HomeUiState,
+    clockLabel: String,
+    dateLabel: String,
+    nav: HomeNavCallbacks = HomeNavCallbacks({}, {}, {}, {}, {}),
+    onToggleDeepFocus: () -> Unit = {},
+    onSetDrawerOpen: (Boolean) -> Unit = {},
+    onDrawerSearchChange: (String) -> Unit = {},
+    onLaunchApp: (LauncherAppItem) -> Unit = {},
+    onDismissFeedback: () -> Unit = {},
+    onCreateQuickGoal: (String, String) -> Unit = { _, _ -> }
+) {
+    val tokens = LocalFocusUiTokens.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    var showAddGoalDialog by remember { mutableStateOf(false) }
+
     LaunchedEffect(state.launchFeedbackMessage) {
         state.launchFeedbackMessage?.let { msg ->
             snackbarHostState.showSnackbar(msg)
-            viewModel.dismissFeedback()
+            onDismissFeedback()
         }
     }
 
@@ -119,7 +146,8 @@ fun HomeScreen(
             UiPresetId.SMART_LAUNCHER_6_PRO -> MaterialTheme.colorScheme.background.copy(alpha = 0.86f)
             UiPresetId.FOCUS_NIAGARA -> MaterialTheme.colorScheme.background.copy(alpha = 0.90f)
             UiPresetId.PIXEL_M3E -> MaterialTheme.colorScheme.surface.copy(alpha = 0.90f)
-        }
+        },
+        contentColor = MaterialTheme.colorScheme.onBackground
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -132,67 +160,67 @@ fun HomeScreen(
                     hiddenCount = state.hiddenAppsCount,
                     query = state.drawerSearchQuery,
                     categorizedMode = state.activePreset == UiPresetId.SMART_LAUNCHER_6_PRO,
-                    onQueryChange = viewModel::onDrawerSearchChange,
+                    onQueryChange = onDrawerSearchChange,
                     onLaunch = {
-                        viewModel.setDrawerOpen(false)
-                        viewModel.launchApp(it.identity)
+                        onSetDrawerOpen(false)
+                        onLaunchApp(it)
                     },
                     onManageApps = {
-                        viewModel.setDrawerOpen(false)
+                        onSetDrawerOpen(false)
                         nav.onOpenAppVisibilityManager()
                     },
-                    onClose = { viewModel.setDrawerOpen(false) }
+                    onClose = { onSetDrawerOpen(false) }
                 )
             } else {
                 when (state.activePreset) {
                     UiPresetId.PAPER_EINK -> PaperEInkHomeCanvas(
-                        clockLabel = currentTimeLabel,
-                        dateLabel = currentDateLabel,
+                        clockLabel = clockLabel,
+                        dateLabel = dateLabel,
                         nowNext = state.nowNext,
                         pinnedApps = state.pinnedApps,
                         hiddenCount = state.hiddenAppsCount,
-                        onLaunch = { viewModel.launchApp(it.identity) },
-                        onToggleFocus = viewModel::toggleDeepFocus,
-                        onOpenDrawer = { viewModel.setDrawerOpen(true) },
+                        onLaunch = onLaunchApp,
+                        onToggleFocus = onToggleDeepFocus,
+                        onOpenDrawer = { onSetDrawerOpen(true) },
                         nav = nav,
                         onAddGoalClick = { showAddGoalDialog = true }
                     )
 
                     UiPresetId.FOCUS_NIAGARA -> FocusNiagaraHomeCanvas(
-                        clockLabel = currentTimeLabel,
-                        dateLabel = currentDateLabel,
+                        clockLabel = clockLabel,
+                        dateLabel = dateLabel,
                         nowNext = state.nowNext,
                         pinnedApps = state.pinnedApps,
                         visibleApps = state.visibleDrawerApps,
                         hiddenCount = state.hiddenAppsCount,
-                        onLaunch = { viewModel.launchApp(it.identity) },
-                        onToggleFocus = viewModel::toggleDeepFocus,
+                        onLaunch = onLaunchApp,
+                        onToggleFocus = onToggleDeepFocus,
                         nav = nav,
                         onAddGoalClick = { showAddGoalDialog = true }
                     )
 
                     UiPresetId.SMART_LAUNCHER_6_PRO -> SmartLauncher6ProCanvas(
-                        clockLabel = currentTimeLabel,
-                        dateLabel = currentDateLabel,
+                        clockLabel = clockLabel,
+                        dateLabel = dateLabel,
                         nowNext = state.nowNext,
                         pinnedApps = state.pinnedApps,
                         hiddenCount = state.hiddenAppsCount,
-                        onLaunch = { viewModel.launchApp(it.identity) },
-                        onToggleFocus = viewModel::toggleDeepFocus,
-                        onOpenDrawer = { viewModel.setDrawerOpen(true) },
+                        onLaunch = onLaunchApp,
+                        onToggleFocus = onToggleDeepFocus,
+                        onOpenDrawer = { onSetDrawerOpen(true) },
                         nav = nav,
                         onAddGoalClick = { showAddGoalDialog = true }
                     )
 
                     UiPresetId.PIXEL_M3E -> PixelM3EHomeCanvas(
-                        clockLabel = currentTimeLabel,
-                        dateLabel = currentDateLabel,
+                        clockLabel = clockLabel,
+                        dateLabel = dateLabel,
                         nowNext = state.nowNext,
                         pinnedApps = state.pinnedApps,
                         hiddenCount = state.hiddenAppsCount,
-                        onLaunch = { viewModel.launchApp(it.identity) },
-                        onToggleFocus = viewModel::toggleDeepFocus,
-                        onOpenDrawer = { viewModel.setDrawerOpen(true) },
+                        onLaunch = onLaunchApp,
+                        onToggleFocus = onToggleDeepFocus,
+                        onOpenDrawer = { onSetDrawerOpen(true) },
                         nav = nav,
                         onAddGoalClick = { showAddGoalDialog = true }
                     )
@@ -205,7 +233,7 @@ fun HomeScreen(
         QuickGoalDialog(
             onDismiss = { showAddGoalDialog = false },
             onSave = { goal, task ->
-                viewModel.createQuickGoal(goal, task)
+                onCreateQuickGoal(goal, task)
                 showAddGoalDialog = false
             }
         )
@@ -372,6 +400,7 @@ private fun SmartLauncher6ProCanvas(
             Surface(
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -383,10 +412,10 @@ private fun SmartLauncher6ProCanvas(
                     ) {
                         Column {
                             Text("SMART LAUNCHER 6 PRO · AMBIENT GLASS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                            Text(clockLabel, style = MaterialTheme.typography.displayLarge)
+                            Text(clockLabel, style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.onSurface)
                             Text(dateLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        FilledTonalButton(onClick = onToggleFocus) { Text("Deep Focus") }
+                        FilledTonalButton(onClick = onToggleFocus) { Text("Focus", maxLines = 1) }
                     }
                     Spacer(Modifier.height(10.dp))
                     NowNextCard(nowNext = nowNext, isPaper = false, onAddGoalClick = onAddGoalClick)
@@ -400,6 +429,7 @@ private fun SmartLauncher6ProCanvas(
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.50f),
+            contentColor = MaterialTheme.colorScheme.onSurface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.30f)),
             modifier = Modifier
                 .fillMaxWidth()
@@ -420,13 +450,15 @@ private fun SmartLauncher6ProCanvas(
                         Surface(
                             shape = RoundedCornerShape(18.dp),
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(54.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
                                     text = app.label.take(2).uppercase(),
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.ExtraBold
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             }
                         }
@@ -434,6 +466,7 @@ private fun SmartLauncher6ProCanvas(
                         Text(
                             text = app.label,
                             style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -445,6 +478,7 @@ private fun SmartLauncher6ProCanvas(
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onOpenDrawer)

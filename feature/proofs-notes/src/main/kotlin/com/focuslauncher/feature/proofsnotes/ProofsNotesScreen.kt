@@ -59,11 +59,7 @@ fun ProofsNotesScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var selectedTab by remember { mutableIntStateOf(0) }
     var proofCaption by remember { mutableStateOf("") }
-    var noteTitle by remember { mutableStateOf("") }
-    var noteBody by remember { mutableStateOf("") }
-
     val activeGoalId = state.goals.firstOrNull()?.id
 
     val cameraLauncher = rememberLauncherForActivityResult(
@@ -84,6 +80,53 @@ fun ProofsNotesScreen(
             cameraLauncher.launch(viewModel.prepareLiveCameraPhotoUri())
         }
     }
+
+    ProofsNotesContent(
+        state = state,
+        proofCaption = proofCaption,
+        onProofCaptionChange = { proofCaption = it },
+        onNavigateBack = onNavigateBack,
+        onTakeLivePhoto = {
+            val hasCam = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.CAMERA
+            ) == PackageManager.PERMISSION_GRANTED
+            if (hasCam) {
+                cameraLauncher.launch(viewModel.prepareLiveCameraPhotoUri())
+            } else {
+                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            }
+        },
+        onVerifyChain = viewModel::verifyCryptographicChain,
+        onEvaluateProofWithAi = viewModel::evaluateProofWithAi,
+        onRecordNoteProof = { title, body -> viewModel.recordNoteProof(activeGoalId, title, body) },
+        onSaveStandardNote = { title, body -> viewModel.saveStandardNote(activeGoalId, title, body) },
+        onSearchNotes = viewModel::onSearchNotes,
+        onPreviewObsidian = viewModel::previewObsidianExport,
+        onDismissObsidian = viewModel::dismissObsidianPreview
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ProofsNotesContent(
+    state: ProofsNotesUiState,
+    initialTab: Int = 0,
+    proofCaption: String = "",
+    onProofCaptionChange: (String) -> Unit = {},
+    onNavigateBack: () -> Unit = {},
+    onTakeLivePhoto: () -> Unit = {},
+    onVerifyChain: () -> Unit = {},
+    onEvaluateProofWithAi: (com.focuslauncher.core.data.db.entity.ProofArtifactEntity) -> Unit = {},
+    onRecordNoteProof: (String, String) -> Unit = { _, _ -> },
+    onSaveStandardNote: (String, String) -> Unit = { _, _ -> },
+    onSearchNotes: (String) -> Unit = {},
+    onPreviewObsidian: (com.focuslauncher.core.data.db.entity.NoteEntity) -> Unit = {},
+    onDismissObsidian: () -> Unit = {}
+) {
+    var selectedTab by remember { mutableIntStateOf(initialTab) }
+    var noteTitle by remember { mutableStateOf("") }
+    var noteBody by remember { mutableStateOf("") }
 
     Scaffold(
         topBar = {
@@ -146,7 +189,7 @@ fun ProofsNotesScreen(
                                 )
                                 OutlinedTextField(
                                     value = proofCaption,
-                                    onValueChange = { proofCaption = it },
+                                    onValueChange = onProofCaptionChange,
                                     label = { Text("Description / texte preuve (anonymisé avant indexation)") },
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -155,17 +198,7 @@ fun ProofsNotesScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Button(
-                                        onClick = {
-                                            val hasCam = ContextCompat.checkSelfPermission(
-                                                context,
-                                                Manifest.permission.CAMERA
-                                            ) == PackageManager.PERMISSION_GRANTED
-                                            if (hasCam) {
-                                                cameraLauncher.launch(viewModel.prepareLiveCameraPhotoUri())
-                                            } else {
-                                                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                                            }
-                                        },
+                                        onClick = onTakeLivePhoto,
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Icon(Icons.Default.CameraAlt, contentDescription = null)
@@ -173,7 +206,7 @@ fun ProofsNotesScreen(
                                         Text("Photo live L2")
                                     }
                                     OutlinedButton(
-                                        onClick = viewModel::verifyCryptographicChain,
+                                        onClick = onVerifyChain,
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Icon(Icons.Default.VerifiedUser, contentDescription = null)
@@ -207,7 +240,7 @@ fun ProofsNotesScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(Modifier.height(4.dp))
-                                OutlinedButton(onClick = { viewModel.evaluateProofWithAi(proof) }) {
+                                OutlinedButton(onClick = { onEvaluateProofWithAi(proof) }) {
                                     Icon(Icons.Default.AutoAwesome, contentDescription = null)
                                     Spacer(Modifier.padding(3.dp))
                                     Text("Évaluer avec IA / App de vérification")
@@ -253,7 +286,7 @@ fun ProofsNotesScreen(
                                 ) {
                                     Button(
                                         onClick = {
-                                            viewModel.recordNoteProof(activeGoalId, noteTitle, noteBody)
+                                            onRecordNoteProof(noteTitle, noteBody)
                                             noteTitle = ""
                                             noteBody = ""
                                         },
@@ -264,7 +297,7 @@ fun ProofsNotesScreen(
                                     }
                                     OutlinedButton(
                                         onClick = {
-                                            viewModel.saveStandardNote(activeGoalId, noteTitle, noteBody)
+                                            onSaveStandardNote(noteTitle, noteBody)
                                             noteTitle = ""
                                             noteBody = ""
                                         },
@@ -281,7 +314,7 @@ fun ProofsNotesScreen(
                     item {
                         OutlinedTextField(
                             value = state.searchQuery,
-                            onValueChange = viewModel::onSearchNotes,
+                            onValueChange = onSearchNotes,
                             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                             placeholder = { Text("Recherche plein texte FTS4 (< 50 ms)...") },
                             singleLine = true,
@@ -301,7 +334,7 @@ fun ProofsNotesScreen(
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(text = note.markdownBody, style = MaterialTheme.typography.bodySmall)
-                                TextButton(onClick = { viewModel.previewObsidianExport(note) }) {
+                                TextButton(onClick = { onPreviewObsidian(note) }) {
                                     Icon(Icons.Default.Description, contentDescription = null)
                                     Spacer(Modifier.padding(3.dp))
                                     Text("Export Obsidian (.md)")
@@ -316,11 +349,11 @@ fun ProofsNotesScreen(
 
     state.obsidianPreview?.let { markdown ->
         AlertDialog(
-            onDismissRequest = viewModel::dismissObsidianPreview,
+            onDismissRequest = onDismissObsidian,
             title = { Text("Aperçu Export Obsidian (.md)") },
             text = { Text(markdown, style = MaterialTheme.typography.bodySmall) },
             confirmButton = {
-                TextButton(onClick = viewModel::dismissObsidianPreview) { Text("Fermer") }
+                TextButton(onClick = onDismissObsidian) { Text("Fermer") }
             }
         )
     }

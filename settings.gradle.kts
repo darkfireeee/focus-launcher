@@ -7,6 +7,7 @@ pluginManagement {
                 includeGroupByRegex("androidx.*")
             }
         }
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -36,3 +37,4 @@ include(":feature:home")
 include(":feature:agenda")
 include(":feature:proofs-notes")
 include(":feature:ai-insights")
+include(":screenshot-tests")

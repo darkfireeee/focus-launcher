@@ -56,7 +56,35 @@ fun AppSelectionScreen(
     onNavigateBack: (() -> Unit)? = null
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    AppSelectionContent(
+        state = state,
+        isInitialOnboarding = isInitialOnboarding,
+        onSearchQueryChange = viewModel::onSearchQueryChange,
+        onFilterChange = viewModel::onFilterChange,
+        onSetAppVisibility = viewModel::setAppVisibility,
+        onHideAllDistractions = viewModel::hideAllDetectedDistractions,
+        onSave = {
+            viewModel.saveSelection(
+                completeOnboarding = isInitialOnboarding,
+                onSaved = onCompleted
+            )
+        },
+        onNavigateBack = onNavigateBack
+    )
+}
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppSelectionContent(
+    state: AppSelectionUiState,
+    isInitialOnboarding: Boolean,
+    onSearchQueryChange: (String) -> Unit = {},
+    onFilterChange: (AppSelectionFilter) -> Unit = {},
+    onSetAppVisibility: (LauncherAppItem, AppVisibility) -> Unit = { _, _ -> },
+    onHideAllDistractions: () -> Unit = {},
+    onSave: () -> Unit = {},
+    onNavigateBack: (() -> Unit)? = null
+) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -85,12 +113,7 @@ fun AppSelectionScreen(
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Button(
-                    onClick = {
-                        viewModel.saveSelection(
-                            completeOnboarding = isInitialOnboarding,
-                            onSaved = onCompleted
-                        )
-                    },
+                    onClick = onSave,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Default.Check, contentDescription = null)
@@ -143,7 +166,7 @@ fun AppSelectionScreen(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
-                        OutlinedButton(onClick = viewModel::hideAllDetectedDistractions) {
+                        OutlinedButton(onClick = onHideAllDistractions) {
                             Text("Masquer distractions")
                         }
                     }
@@ -154,7 +177,7 @@ fun AppSelectionScreen(
 
             OutlinedTextField(
                 value = state.searchQuery,
-                onValueChange = viewModel::onSearchQueryChange,
+                onValueChange = onSearchQueryChange,
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 placeholder = { Text("Rechercher une application...") },
                 singleLine = true,
@@ -167,28 +190,28 @@ fun AppSelectionScreen(
                 item {
                     FilterChip(
                         selected = state.filter == AppSelectionFilter.ALL,
-                        onClick = { viewModel.onFilterChange(AppSelectionFilter.ALL) },
+                        onClick = { onFilterChange(AppSelectionFilter.ALL) },
                         label = { Text("Toutes (${state.allApps.size})") }
                     )
                 }
                 item {
                     FilterChip(
                         selected = state.filter == AppSelectionFilter.VISIBLE,
-                        onClick = { viewModel.onFilterChange(AppSelectionFilter.VISIBLE) },
+                        onClick = { onFilterChange(AppSelectionFilter.VISIBLE) },
                         label = { Text("Visibles (${state.pinnedCount + state.visibleDrawerCount})") }
                     )
                 }
                 item {
                     FilterChip(
                         selected = state.filter == AppSelectionFilter.HIDDEN,
-                        onClick = { viewModel.onFilterChange(AppSelectionFilter.HIDDEN) },
+                        onClick = { onFilterChange(AppSelectionFilter.HIDDEN) },
                         label = { Text("Masquées (${state.hiddenCount})") }
                     )
                 }
                 item {
                     FilterChip(
                         selected = state.filter == AppSelectionFilter.DISTRACTIONS,
-                        onClick = { viewModel.onFilterChange(AppSelectionFilter.DISTRACTIONS) },
+                        onClick = { onFilterChange(AppSelectionFilter.DISTRACTIONS) },
                         label = { Text("Distractions") }
                     )
                 }
@@ -218,7 +241,7 @@ fun AppSelectionScreen(
                     ) { app ->
                         AppVisibilityRow(
                             app = app,
-                            onSelectVisibility = { vis -> viewModel.setAppVisibility(app, vis) }
+                            onSelectVisibility = { vis -> onSetAppVisibility(app, vis) }
                         )
                     }
                 }
