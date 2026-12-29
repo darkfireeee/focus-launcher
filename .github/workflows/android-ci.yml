@@ -39,10 +39,13 @@ jobs:
       - name: Verify 16 KB ELF & ZIP Alignment (Spike S3)
         run: |
           ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name zipalign | sort -V | tail -n 1)
-          "$ZIPALIGN" -c -P 16 -v 4 app/build/outputs/apk/foss/release/app-foss-release.apk
+          for apk in app/build/outputs/apk/foss/release/*.apk; do
+            echo "Checking 16KB alignment on $apk"
+            "$ZIPALIGN" -c -P 16 -v 4 "$apk"
+          done
 
-      - name: Upload Installable FOSS Release APK Artifact
+      - name: Upload Installable FOSS Release APKs
         uses: actions/upload-artifact@v4
         with:
-          name: FocusLauncher-foss-release-apk
-          path: app/build/outputs/apk/foss/release/app-foss-release.apk
+          name: FocusLauncher-foss-release-apks
+          path: app/build/outputs/apk/foss/release/*.apk
