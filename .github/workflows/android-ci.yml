@@ -22,12 +22,27 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Run Unit Tests across all modules
-        run: ./gradlew :core:domain:test :core:control-contract:test :core:data:testDebugUnitTest :core:ui-engine:testDebugUnitTest :core:ai:testDebugUnitTest
+        run: >
+          ./gradlew
+          :core:domain:test
+          :core:control-contract:test
+          :core:data:testDebugUnitTest
+          :core:ui-engine:testDebugUnitTest
+          :core:ai:testDebugUnitTest
+          :system:alarm:testDebugUnitTest
+          :system:blocker:testDebugUnitTest
+          :feature:proofs-notes:testDebugUnitTest
 
-      - name: Assemble FOSS Debug APK
-        run: ./gradlew :app:assembleFossDebug
+      - name: Assemble FOSS Release & Debug APKs
+        run: ./gradlew :app:assembleFossDebug :app:assembleFossRelease
 
       - name: Verify 16 KB ELF & ZIP Alignment (Spike S3)
         run: |
           ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name zipalign | sort -V | tail -n 1)
-          "$ZIPALIGN" -c -P 16 -v 4 app/build/outputs/apk/foss/debug/app-foss-debug.apk
+          "$ZIPALIGN" -c -P 16 -v 4 app/build/outputs/apk/foss/release/app-foss-release.apk
+
+      - name: Upload Installable FOSS Release APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FocusLauncher-foss-release-apk
+          path: app/build/outputs/apk/foss/release/app-foss-release.apk

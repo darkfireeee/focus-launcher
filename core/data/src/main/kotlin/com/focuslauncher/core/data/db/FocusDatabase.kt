@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.focuslauncher.core.data.db.dao.AiAnalysisReportDao
 import com.focuslauncher.core.data.db.dao.AppTagMappingDao
+import com.focuslauncher.core.data.db.dao.BlockerControlDao
 import com.focuslauncher.core.data.db.dao.GoalTaskDao
 import com.focuslauncher.core.data.db.dao.ProofNoteDao
 import com.focuslauncher.core.data.db.entity.AiAnalysisReportEntity
@@ -54,6 +55,7 @@ abstract class FocusDatabase : RoomDatabase() {
     abstract fun appTagMappingDao(): AppTagMappingDao
     abstract fun goalTaskDao(): GoalTaskDao
     abstract fun proofNoteDao(): ProofNoteDao
+    abstract fun blockerControlDao(): BlockerControlDao
     abstract fun aiAnalysisReportDao(): AiAnalysisReportDao
 
     companion object {

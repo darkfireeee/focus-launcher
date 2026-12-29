@@ -7,19 +7,35 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
-    <!-- Direct Boot & Reboot recovery -->
+    <!-- Direct Boot, Hard-Alarms & Foreground Services -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
-    <!-- Opt-in F17 AI API BYOK (never invoked unless explicitly enabled by user) -->
+    <!-- Live L2 Photo Proof & CalendarContract Sync -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+
+    <!-- Opt-in F17 AI API BYOK (never invoked unless explicitly configured & consented by user) -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
 
     <application
         android:name=".FocusApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.FocusLauncher">
 
@@ -39,6 +55,103 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Full-screen Hard-Alarm Activity (:alarm — Direct Boot aware, lock-screen capable) -->
+        <activity
+            android:name="com.focuslauncher.system.alarm.HardAlarmActivity"
+            android:directBootAware="true"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:process=":alarm"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true" />
+
+        <!-- Hard-Alarm Audio & FullScreenIntent Foreground Service (:alarm) -->
+        <service
+            android:name="com.focuslauncher.system.alarm.HardAlarmRingingService"
+            android:directBootAware="true"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:process=":alarm">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="task_hard_alarm_ringing" />
+        </service>
+
+        <!-- Hard-Alarm Exact Trigger Receiver (:alarm) -->
+        <receiver
+            android:name="com.focuslauncher.system.alarm.HardAlarmTriggerReceiver"
+            android:directBootAware="true"
+            android:exported="false"
+            android:process=":alarm" />
+
+        <!-- Time & Timezone Change Alarm Rescheduler (:alarm) -->
+        <receiver
+            android:name="com.focuslauncher.system.alarm.TimeChangeAlarmReceiver"
+            android:directBootAware="true"
+            android:exported="true"
+            android:process=":alarm">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Local Per-App Blackhole VPN Firewall Service (:vpn) -->
+        <service
+            android:name="com.focuslauncher.system.blocker.FocusVpnService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:process=":vpn">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="local_vpn_firewall" />
+        </service>
+
+        <!-- Tier 1 Launch Blocker & Mode 4 Shorts/Reels Surgery AccessibilityService -->
+        <service
+            android:name="com.focuslauncher.system.blocker.FocusAccessibilityService"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
+        <!-- Notification Batching Listener Service -->
+        <service
+            android:name="com.focuslauncher.system.blocker.FocusNotificationListener"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- Device Admin / Tier 3 Device Owner Receiver -->
+        <receiver
+            android:name="com.focuslauncher.system.blocker.StrictModeAdminReceiver"
+            android:description="@string/device_admin_desc"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin_policies" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Zero-dependency Anti-Brick Emergency Recovery Activity (:recovery) -->
         <activity
@@ -70,6 +183,17 @@
                 <action android:name="android.intent.action.USER_UNLOCKED" />
             </intent-filter>
         </receiver>
+
+        <!-- Private FileProvider for Live L2 Camera Proofs (.nomedia vault) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <!-- Disable automatic WorkManagerInitializer so Direct Boot processes never trigger CE SQLite -->
         <provider

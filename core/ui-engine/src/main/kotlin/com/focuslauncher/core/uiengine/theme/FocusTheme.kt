@@ -23,12 +23,12 @@ data class FocusUiTokens(
     val activePreset: UiPresetId = UiPresetId.PIXEL_M3E,
     val animationsEnabled: Boolean = true,
     val showAppIcons: Boolean = true,
-    val isPaperEInk: Boolean = false
+    val isPaperEInk: Boolean = false,
+    val isGlassSurface: Boolean = false
 )
 
 val LocalFocusUiTokens = staticCompositionLocalOf { FocusUiTokens() }
 
-// Pixel M3E fallback tonal palette (used when dynamic Monet is unavailable)
 private val PixelLightColors = lightColorScheme(
     primary = Color(0xFF1A56DB),
     onPrimary = Color(0xFFFFFFFF),
@@ -53,7 +53,6 @@ private val PixelDarkColors = darkColorScheme(
     onSurfaceVariant = Color(0xFFC4C6D0)
 )
 
-// Paper / Calm E-Ink palette: bone paper & ink monochrome with 1 restrained accent
 private val PaperLightColors = lightColorScheme(
     primary = Color(0xFF1F2421),
     onPrimary = Color(0xFFF6F2E9),
@@ -82,6 +81,34 @@ private val PaperDarkColors = darkColorScheme(
     onSurfaceVariant = Color(0xFFB5B1A6)
 )
 
+private val NiagaraDarkColors = darkColorScheme(
+    primary = Color(0xFF7DD3FC),
+    onPrimary = Color(0xFF082F49),
+    primaryContainer = Color(0xFF0C4A6E),
+    onPrimaryContainer = Color(0xFFE0F2FE),
+    secondary = Color(0xFF94A3B8),
+    background = Color(0xFF0B1120),
+    onBackground = Color(0xFFF1F5F9),
+    surface = Color(0xFF0F172A),
+    onSurface = Color(0xFFF1F5F9),
+    surfaceVariant = Color(0xFF1E293B),
+    onSurfaceVariant = Color(0xFFCBD5E1)
+)
+
+private val SmartGlassDarkColors = darkColorScheme(
+    primary = Color(0xFFC084FC),
+    onPrimary = Color(0xFF2E1065),
+    primaryContainer = Color(0xFF4C1D95),
+    onPrimaryContainer = Color(0xFFF3E8FF),
+    secondary = Color(0xFF38BDF8),
+    background = Color(0xFF090910),
+    onBackground = Color(0xFFF8FAFC),
+    surface = Color(0xFF131320),
+    onSurface = Color(0xFFF8FAFC),
+    surfaceVariant = Color(0xFF23233A),
+    onSurfaceVariant = Color(0xFFCBD5E1)
+)
+
 private val PaperTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = FontFamily.Serif,
@@ -102,7 +129,7 @@ private val PaperTypography = Typography(
     )
 )
 
-private val PixelTypography = Typography(
+private val ModernTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.ExtraBold,
@@ -124,25 +151,33 @@ fun FocusLauncherTheme(
 ) {
     val context = LocalContext.current
     val isPaper = presetId == UiPresetId.PAPER_EINK
-    val colorScheme = when {
-        isPaper -> if (darkTheme) PaperDarkColors else PaperLightColors
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    val isGlass = presetId == UiPresetId.SMART_LAUNCHER_6_PRO
+
+    val colorScheme = when (presetId) {
+        UiPresetId.PAPER_EINK -> if (darkTheme) PaperDarkColors else PaperLightColors
+        UiPresetId.FOCUS_NIAGARA -> NiagaraDarkColors
+        UiPresetId.SMART_LAUNCHER_6_PRO -> SmartGlassDarkColors
+        UiPresetId.PIXEL_M3E -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            } else {
+                if (darkTheme) PixelDarkColors else PixelLightColors
+            }
         }
-        else -> if (darkTheme) PixelDarkColors else PixelLightColors
     }
 
     val tokens = FocusUiTokens(
         activePreset = presetId,
         animationsEnabled = !isPaper,
         showAppIcons = !isPaper,
-        isPaperEInk = isPaper
+        isPaperEInk = isPaper,
+        isGlassSurface = isGlass
     )
 
     CompositionLocalProvider(LocalFocusUiTokens provides tokens) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = if (isPaper) PaperTypography else PixelTypography,
+            typography = if (isPaper) PaperTypography else ModernTypography,
             content = content
         )
     }

@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">Focus Launcher</string>
     <string name="recovery_title">Focus Launcher — Mode Secours</string>
+    <string name="accessibility_service_desc">Bloque le lancement des applications de distraction et les formats Shorts/Reels pendant vos sessions Focus, et permet la capture d’écran de preuve 1-tap.</string>
+    <string name="device_admin_desc">Protège Focus Launcher contre la désinstallation impulsive pendant une session de concentration active.</string>
 </resources>

@@ -13,8 +13,8 @@ android {
         applicationId = "com.focuslauncher.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0-alpha"
+        versionCode = 2
+        versionName = "0.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -31,10 +31,28 @@ android {
         }
     }
 
+    signingConfigs {
+        create("releaseOptional") {
+            val ksPath = System.getenv("FOCUS_KEYSTORE_FILE")
+            if (!ksPath.isNullOrBlank()) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("FOCUS_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("FOCUS_KEY_ALIAS")
+                keyPassword = System.getenv("FOCUS_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = if (!System.getenv("FOCUS_KEYSTORE_FILE").isNullOrBlank()) {
+                signingConfigs.getByName("releaseOptional")
+            } else {
+                // Directly installable FOSS build signed with Android debug cert until production keystore is supplied
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -76,8 +94,12 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:ui-engine"))
     implementation(project(":core:ai"))
+    implementation(project(":system:alarm"))
+    implementation(project(":system:blocker"))
     implementation(project(":feature:onboarding"))
     implementation(project(":feature:home"))
+    implementation(project(":feature:agenda"))
+    implementation(project(":feature:proofs-notes"))
     implementation(project(":feature:ai-insights"))
 
     implementation(libs.androidx.core.ktx)

@@ -14,18 +14,26 @@ import com.focuslauncher.core.data.store.LauncherPreferences
 import com.focuslauncher.core.uiengine.pack.FocusBindingsConfig
 import com.focuslauncher.core.uiengine.pack.FocusPackCodec
 import com.focuslauncher.core.uiengine.theme.FocusLauncherTheme
+import com.focuslauncher.feature.agenda.AgendaScreen
+import com.focuslauncher.feature.agenda.AgendaViewModel
 import com.focuslauncher.feature.aiinsights.AiInsightsScreen
 import com.focuslauncher.feature.aiinsights.AiInsightsViewModel
+import com.focuslauncher.feature.home.HomeNavCallbacks
 import com.focuslauncher.feature.home.HomeScreen
 import com.focuslauncher.feature.home.HomeViewModel
 import com.focuslauncher.feature.onboarding.AppSelectionScreen
 import com.focuslauncher.feature.onboarding.AppSelectionViewModel
+import com.focuslauncher.feature.proofsnotes.ProofsNotesScreen
+import com.focuslauncher.feature.proofsnotes.ProofsNotesViewModel
 
 private object Routes {
     const val ONBOARDING = "onboarding"
     const val HOME = "home"
+    const val AGENDA = "agenda"
+    const val PROOFS_NOTES = "proofs_notes"
     const val MANAGE_APPS = "manage_apps"
     const val AI_INSIGHTS = "ai_insights"
+    const val SYSTEM_STUDIO = "system_studio"
 }
 
 class HomeActivity : ComponentActivity() {
@@ -86,8 +94,45 @@ class HomeActivity : ComponentActivity() {
                         )
                         HomeScreen(
                             viewModel = vm,
-                            onOpenAppVisibilityManager = { navController.navigate(Routes.MANAGE_APPS) },
-                            onOpenAiInsights = { navController.navigate(Routes.AI_INSIGHTS) }
+                            nav = HomeNavCallbacks(
+                                onOpenAgenda = { navController.navigate(Routes.AGENDA) },
+                                onOpenProofsNotes = { navController.navigate(Routes.PROOFS_NOTES) },
+                                onOpenAppVisibilityManager = { navController.navigate(Routes.MANAGE_APPS) },
+                                onOpenAiInsights = { navController.navigate(Routes.AI_INSIGHTS) },
+                                onOpenSystemStudio = { navController.navigate(Routes.SYSTEM_STUDIO) }
+                            )
+                        )
+                    }
+
+                    composable(Routes.AGENDA) {
+                        val vm: AgendaViewModel = viewModel(
+                            factory = AgendaViewModel.Factory(
+                                context = container.appContext,
+                                goalTaskDao = container.database.goalTaskDao(),
+                                blockerControlDao = container.database.blockerControlDao(),
+                                alarmScheduler = container.alarmScheduler
+                            )
+                        )
+                        AgendaScreen(
+                            viewModel = vm,
+                            onNavigateBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Routes.PROOFS_NOTES) {
+                        val vm: ProofsNotesViewModel = viewModel(
+                            factory = ProofsNotesViewModel.Factory(
+                                context = container.appContext,
+                                proofNoteDao = container.database.proofNoteDao(),
+                                goalTaskDao = container.database.goalTaskDao(),
+                                dashboardRepository = container.dashboardRepository,
+                                preferencesStore = container.preferencesStore,
+                                aiEngine = container.aiVerificationEngine
+                            )
+                        )
+                        ProofsNotesScreen(
+                            viewModel = vm,
+                            onNavigateBack = { navController.popBackStack() }
                         )
                     }
 
@@ -117,6 +162,13 @@ class HomeActivity : ComponentActivity() {
                         )
                         AiInsightsScreen(
                             viewModel = vm,
+                            onNavigateBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Routes.SYSTEM_STUDIO) {
+                        SystemControlStudioScreen(
+                            container = container,
                             onNavigateBack = { navController.popBackStack() }
                         )
                     }

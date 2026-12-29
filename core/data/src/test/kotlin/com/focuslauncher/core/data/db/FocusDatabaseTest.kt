@@ -128,6 +128,8 @@ class FocusDatabaseTest {
             flow.map { list -> list.filter { it.visibility == "PINNED_HOME" } }
         override fun observeHiddenCount(): Flow<Int> =
             flow.map { list -> list.count { it.visibility == "HIDDEN_FROM_LAUNCHER" } }
+        override suspend fun getDistractionOrHiddenAppsOnce(): List<AppTagMappingEntity> =
+            flow.value.filter { it.isDistraction || it.visibility == "HIDDEN_FROM_LAUNCHER" }
         override suspend fun getAllOnce(): List<AppTagMappingEntity> = flow.value
         override suspend fun upsertAll(items: List<AppTagMappingEntity>) { flow.value = items }
         override suspend fun upsert(item: AppTagMappingEntity) {
@@ -154,14 +156,22 @@ class FocusDatabaseTest {
         val logs: MutableList<FocusSessionLogEntity>
     ) : GoalTaskDao {
         private val blocks = mutableListOf<TimeBlockEntity>()
+        private val alarms = mutableListOf<com.focuslauncher.core.data.db.entity.AlarmConfigEntity>()
         override fun observeActiveGoals(): Flow<List<GoalEntity>> = MutableStateFlow(goals)
         override suspend fun getActiveGoalsOnce(): List<GoalEntity> = goals
         override suspend fun upsertGoal(goal: GoalEntity) { goals += goal }
         override fun observeAllTasks(): Flow<List<TaskEntity>> = MutableStateFlow(tasks)
         override suspend fun getAllTasksOnce(): List<TaskEntity> = tasks
         override suspend fun upsertTask(task: TaskEntity) { tasks += task }
+        override suspend fun setTaskCompleted(taskId: String, completed: Boolean, completedAtMs: Long?) {}
         override fun observeUpcomingBlocks(nowEpochMs: Long): Flow<List<TimeBlockEntity>> = MutableStateFlow(blocks)
+        override fun observeBlocksForDate(dateIso: String): Flow<List<TimeBlockEntity>> = MutableStateFlow(blocks)
+        override suspend fun getUpcomingBlocksOnce(nowEpochMs: Long): List<TimeBlockEntity> = blocks
         override suspend fun upsertTimeBlock(block: TimeBlockEntity) { blocks += block }
+        override suspend fun updateBlockStatus(blockId: String, status: String) {}
+        override suspend fun deleteTimeBlock(blockId: String) { blocks.removeAll { it.id == blockId } }
+        override suspend fun upsertAlarmConfig(config: com.focuslauncher.core.data.db.entity.AlarmConfigEntity) { alarms += config }
+        override suspend fun getAlarmConfigForBlock(timeBlockId: String) = alarms.firstOrNull { it.timeBlockId == timeBlockId }
         override suspend fun getSessionLogsSince(sinceEpochMs: Long): List<FocusSessionLogEntity> =
             logs.filter { it.startedAtMs >= sinceEpochMs }
         override suspend fun upsertSessionLog(log: FocusSessionLogEntity) { logs += log }
@@ -174,6 +184,7 @@ class FocusDatabaseTest {
         private val links = mutableListOf<EntityLinkEntity>()
         override suspend fun upsertProof(proof: ProofArtifactEntity) { proofs += proof }
         override fun observeProofs(): Flow<List<ProofArtifactEntity>> = MutableStateFlow(proofs)
+        override suspend fun getLatestProofOnce(): ProofArtifactEntity? = proofs.lastOrNull()
         override suspend fun getProofsSince(sinceEpochMs: Long): List<ProofArtifactEntity> =
             proofs.filter { it.capturedAtMs >= sinceEpochMs }
         override suspend fun searchProofsFts(ftsQuery: String): List<ProofArtifactEntity> = proofs
@@ -183,6 +194,7 @@ class FocusDatabaseTest {
         override suspend fun searchNotesFts(ftsQuery: String): List<NoteEntity> = notes
         override suspend fun upsertEntityLink(link: EntityLinkEntity) { links += link }
         override suspend fun getOutgoingLinks(type: String, id: String): List<EntityLinkEntity> = links
+        override fun observeAllLinks(): Flow<List<EntityLinkEntity>> = MutableStateFlow(links)
     }
 
     private class FakeAiReportDao : AiAnalysisReportDao {
